@@ -1,0 +1,1510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SF POPOS — Privately Owned Public Open Spaces of San Francisco</title>
+  <meta name="description" content="An interactive map of San Francisco's Privately Owned Public Open Spaces (POPOS): plazas, terraces, atriums, gardens and snippets that are open to the public." />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <style>
+    /* ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+       SF POPOS  ::  best viewed in 1024x768  ::  Web 2.0 (tm) edition
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ */
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      font-family: "Trebuchet MS", Tahoma, Verdana, Geneva, sans-serif;
+      color: #14233a;
+      /* classic aqua "sky" gradient tile */
+      background: #6db3f2;
+      background: linear-gradient(180deg, #cfeafe 0%, #9fd4fb 45%, #6db3f2 100%) fixed;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+      text-shadow: 0 1px 0 rgba(255,255,255,.4);
+    }
+    /* ---- glossy Web 2.0 header bar ---- */
+    header {
+      padding: 8px 16px 10px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      color: #fff;
+      text-shadow: 0 1px 2px rgba(0,0,0,.55);
+      border-bottom: 3px solid #16467e;
+      background: #2f80d6;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,.15) 48%, rgba(255,255,255,0) 49%, rgba(0,0,0,.12) 100%),
+        linear-gradient(180deg, #5aabef 0%, #2f80d6 50%, #1f63b3 100%);
+      background-color: #2f80d6;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 2px 6px rgba(0,0,0,.35);
+    }
+    header h1 {
+      font-size: 30px; margin: 0; letter-spacing: -.5px; font-weight: 800;
+      font-family: "Trebuchet MS", Tahoma, sans-serif;
+    }
+    header h1 span {
+      color: #ffd54a;
+      text-shadow: 0 0 6px rgba(255,180,0,.8), 0 1px 2px rgba(0,0,0,.6);
+    }
+    header .tag { color: #eaf4ff; font-size: 12px; max-width: 360px; line-height: 1.3; }
+    header .count-badge {
+      color: #1f63b3; background: #ffd54a; padding: 0 6px; border-radius: 4px;
+      text-shadow: none; font-weight: 800;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 1px 1px rgba(0,0,0,.4);
+    }
+    header .spacer { flex: 1; }
+    /* glossy reflective candy button */
+    .tip-btn {
+      position: relative; display: inline-block; color: #5a2b00 !important;
+      font-weight: 800; text-decoration: none; padding: 9px 18px; font-size: 14px;
+      white-space: nowrap; cursor: pointer; text-shadow: 0 1px 0 rgba(255,255,255,.6);
+      border: 1px solid #b46a00; border-radius: 22px;
+      background: #ffb000;
+      background: linear-gradient(180deg, #ffe39a 0%, #ffc24d 49%, #ff9e00 51%, #ffbf3d 100%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.85), 0 2px 4px rgba(0,0,0,.4);
+    }
+    .tip-btn:hover { filter: brightness(1.06); }
+    .tip-btn:active { box-shadow: inset 0 2px 4px rgba(0,0,0,.35); top: 1px; }
+    /* scrolling marquee strip */
+    .marquee-bar {
+      background: #ffe600;
+      border-bottom: 2px solid #c9b400; border-top: 1px solid #fff;
+      color: #5a2b00; font-size: 12px; font-weight: 700; padding: 3px 0;
+      text-shadow: none;
+    }
+    .marquee-bar b { color: #c00; }
+    .layout { flex: 1; display: flex; min-height: 0; padding: 8px; gap: 8px; }
+    /* beveled "window" panels */
+    .panel {
+      background: #ffffff;
+      border: 2px solid #fff;
+      border-radius: 8px;
+      box-shadow: 0 0 0 1px #2f6db5, 0 4px 10px rgba(0,0,0,.35);
+      overflow: hidden;
+    }
+    #sidebar {
+      width: 320px; display: flex; flex-direction: column; min-height: 0;
+    }
+    .panel-title {
+      background: linear-gradient(180deg, #7db9ee 0%, #3f8edd 50%, #2f72c4 100%);
+      color: #fff; font-weight: 800; font-size: 13px; padding: 6px 10px;
+      text-shadow: 0 1px 1px rgba(0,0,0,.5);
+      border-bottom: 1px solid #225a9e;
+    }
+    .controls { padding: 10px; border-bottom: 1px solid #cfe0f3; background: #eef6ff; }
+    #search {
+      width: 100%; padding: 7px 9px; font-size: 13px; color: #14233a;
+      font-family: inherit;
+      border: 2px inset #b9cce0; border-radius: 4px; background: #fff;
+    }
+    .filters { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 9px; border-radius: 14px; font-size: 11px; font-weight: 700;
+      color: #14233a; cursor: pointer; user-select: none;
+      border: 1px solid #9fb6d0;
+      background: linear-gradient(180deg, #ffffff 0%, #dfeaf7 100%);
+      box-shadow: inset 0 1px 0 #fff, 0 1px 1px rgba(0,0,0,.15);
+    }
+    .chip .dot { width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 1px 1px rgba(255,255,255,.7), 0 0 0 1px rgba(0,0,0,.2); }
+    .chip.off { opacity: .45; text-decoration: line-through; }
+    #list { overflow-y: auto; flex: 1; background: #fff; }
+    .item { padding: 9px 11px; border-bottom: 1px dotted #c3d5ea; cursor: pointer; }
+    .item:nth-child(even) { background: #f4f9ff; }
+    .item:hover { background: #fff7d6; }
+    .item h3 { margin: 0 0 3px; font-size: 13px; color: #15539e; text-decoration: underline; }
+    .item .meta { color: #5b6b80; font-size: 11px; display: flex; gap: 7px; flex-wrap: wrap; align-items: center; text-shadow: none; }
+    .item .pill {
+      padding: 1px 7px; border-radius: 10px; font-size: 10px; color: #fff; font-weight: 700;
+      text-shadow: 0 1px 1px rgba(0,0,0,.35); box-shadow: inset 0 1px 0 rgba(255,255,255,.4);
+    }
+    #map-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    #map { flex: 1; min-height: 0; }
+    .leaflet-popup-content { font-size: 13px; line-height: 1.45; font-family: "Trebuchet MS", Tahoma, sans-serif; }
+    .leaflet-popup-content h3 { margin: 0 0 4px; font-size: 15px; color: #15539e; }
+    .leaflet-popup-content .addr { color: #555; margin-bottom: 6px; }
+    .leaflet-popup-content .row { margin: 3px 0; }
+    .leaflet-popup-content .k { font-weight: 700; color: #2f72c4; }
+    /* footer with retro badges + hit counter */
+    footer {
+      padding: 7px 14px; font-size: 11px; color: #16467e;
+      background: linear-gradient(180deg, #dcebff 0%, #bcd6f5 100%);
+      background-color: #cfe0f6;
+      border-top: 2px solid #fff;
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    footer .credit { flex: 1; min-width: 200px; }
+    footer a { color: #15539e; }
+    .badges { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .badge {
+      font-family: Verdana, Geneva, sans-serif; font-size: 9px; font-weight: 700;
+      line-height: 1; padding: 3px 5px; border-radius: 2px; text-shadow: none;
+      border: 1px solid #000; white-space: nowrap;
+    }
+    .badge.xhtml { background: #06c; color: #fff; border-color: #003; }
+    .badge.css   { background: #fc6; color: #300; border-color: #930; }
+    .badge.res   { background: #efefef; color: #333; }
+    .badge.notepad { background: #fff; color: #06c; }
+    /* odometer-style hit counter */
+    .counter { display: inline-flex; gap: 2px; vertical-align: middle; }
+    .counter b {
+      background: #000; color: #39ff77; font-family: "Courier New", monospace;
+      font-weight: 700; font-size: 13px; padding: 1px 3px; border-radius: 2px;
+      text-shadow: 0 0 4px #2bff66; box-shadow: inset 0 0 3px #0a0;
+    }
+    @media (max-width: 760px) {
+      .layout { flex-direction: column; }
+      #sidebar { width: 100%; height: 42%; }
+      #map-wrap { height: 58%; }
+      header h1 { font-size: 24px; }
+    }
+
+    /* ============================================================
+       ~*~*~ MAXIMUM NOUGHTIES OVERDRIVE ~*~*~
+       ============================================================ */
+    /* drifting cloud wallpaper behind everything */
+    body::before {
+      content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+      background-repeat: repeat-x;
+      background-image:
+        radial-gradient(60px 30px at 20% 20%, rgba(255,255,255,.9), rgba(255,255,255,0) 70%),
+        radial-gradient(90px 40px at 50% 35%, rgba(255,255,255,.85), rgba(255,255,255,0) 70%),
+        radial-gradient(70px 32px at 80% 18%, rgba(255,255,255,.8), rgba(255,255,255,0) 70%),
+        radial-gradient(110px 46px at 35% 70%, rgba(255,255,255,.7), rgba(255,255,255,0) 70%),
+        radial-gradient(80px 36px at 90% 80%, rgba(255,255,255,.75), rgba(255,255,255,0) 70%);
+      background-size: 900px 100%;
+      animation: drift 60s linear infinite;
+    }
+    @keyframes drift { from { background-position: 0 0, 0 0, 0 0, 0 0, 0 0; }
+                        to   { background-position: 900px 0, 900px 0, 900px 0, 900px 0, 900px 0; } }
+
+    /* WordArt-style rainbow chrome title */
+    .wordart {
+      font-family: "Trebuchet MS", Impact, sans-serif; font-weight: 800;
+      font-size: 30px; letter-spacing: -.5px; line-height: 1;
+      background: linear-gradient(180deg, #fff 0%, #ffe14a 18%, #ff8a00 48%, #d40000 52%, #ff5ec2 80%, #fff 100%);
+      -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent; color: transparent;
+      -webkit-text-stroke: 1px #2a1500;
+      filter: drop-shadow(2px 2px 0 rgba(0,0,0,.45));
+    }
+    /* <blink> for browsers that grew up and forgot how */
+    blink, .blink { animation: blink 1s steps(1) infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    /* spinning starburst NEW! badge */
+    .starburst {
+      display: inline-grid; place-items: center; width: 44px; height: 44px;
+      background: #ff1f1f; color: #fff; font-size: 11px; font-weight: 800;
+      text-shadow: 0 1px 1px rgba(0,0,0,.5); text-align: center; line-height: 1;
+      clip-path: polygon(50% 0%, 61% 18%, 83% 12%, 79% 35%, 100% 43%, 83% 57%, 96% 78%, 72% 75%, 65% 98%, 50% 82%, 35% 98%, 28% 75%, 4% 78%, 17% 57%, 0% 43%, 21% 35%, 17% 12%, 39% 18%);
+      animation: spin 6s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* sparkly mouse trail */
+    .sparkle {
+      position: fixed; z-index: 9998; pointer-events: none; font-size: 14px;
+      transform: translate(-50%, -50%); animation: fade 700ms ease-out forwards;
+      text-shadow: 0 0 4px #fff;
+    }
+    @keyframes fade { from { opacity: 1; transform: translate(-50%,-50%) scale(1.1) rotate(0deg); }
+                      to   { opacity: 0; transform: translate(-50%,-160%) scale(.3) rotate(140deg); } }
+
+    /* barber-pole "under construction" divider */
+    .construction {
+      height: 12px; flex: none;
+      background-image: repeating-linear-gradient(45deg, #ffd400 0 14px, #000 14px 28px);
+      background-size: 40px 40px; animation: barber 1s linear infinite;
+      border-top: 1px solid #fff; border-bottom: 1px solid #fff;
+    }
+    @keyframes barber { to { background-position: 40px 0; } }
+
+    /* retro pop-up "window" (guestbook) */
+    .gb-overlay {
+      position: fixed; inset: 0; z-index: 9999; display: none;
+      background: rgba(0,0,40,.45); align-items: center; justify-content: center;
+    }
+    .gb-overlay.show { display: flex; }
+    .gb-window {
+      width: min(440px, 92vw); max-height: 86vh; display: flex; flex-direction: column;
+      background: #ece9d8; /* XP beige */
+      border: 2px solid #0a246a; border-radius: 8px 8px 4px 4px;
+      box-shadow: 0 10px 40px rgba(0,0,0,.5);
+      font-size: 12px; color: #14233a; text-shadow: none;
+    }
+    .gb-titlebar {
+      display: flex; align-items: center; gap: 8px; padding: 5px 7px;
+      background: linear-gradient(180deg, #3a6ea5 0%, #0a246a 100%);
+      color: #fff; font-weight: 800; border-radius: 6px 6px 0 0;
+    }
+    .gb-titlebar .x {
+      margin-left: auto; width: 20px; height: 18px; display: grid; place-items: center;
+      background: linear-gradient(180deg, #f08 0%, #c00 100%); color: #fff;
+      border: 1px solid #fff; border-radius: 3px; cursor: pointer; font-weight: 800;
+    }
+    .gb-body { padding: 10px; overflow-y: auto; }
+    .gb-body input, .gb-body textarea {
+      width: 100%; font-family: "Comic Sans MS", "Trebuchet MS", cursive; font-size: 12px;
+      padding: 5px; margin: 3px 0 8px; border: 2px inset #b9cce0; border-radius: 3px; background: #fff;
+    }
+    .gb-body textarea { height: 52px; resize: vertical; }
+    .gb-sign {
+      font-weight: 800; padding: 6px 14px; cursor: pointer; color: #5a2b00;
+      border: 1px solid #b46a00; border-radius: 20px;
+      background: linear-gradient(180deg, #ffe39a 0%, #ffc24d 49%, #ff9e00 51%, #ffbf3d 100%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.85);
+    }
+    .gb-entry {
+      font-family: "Comic Sans MS", cursive; background: #fffdf0;
+      border: 1px dashed #c9b400; border-radius: 5px; padding: 7px 9px; margin-top: 8px;
+    }
+    .gb-entry .who { font-weight: 800; color: #c0007a; }
+    .gb-entry .when { color: #999; font-size: 10px; }
+
+    /* webring nav */
+    .webring {
+      width: 100%; text-align: center; font-size: 11px; color: #16467e; padding-top: 2px;
+    }
+    .webring a { font-weight: 700; }
+    .gb-open {
+      cursor: pointer; font-weight: 700; color: #c0007a; text-decoration: underline; background: none; border: 0;
+      font-family: inherit; font-size: 11px; padding: 0;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <span class="starburst" title="brand new!">NEW!</span>
+    <h1 class="wordart">&#127760; SF&nbsp;POPOS&nbsp;!!</h1>
+    <span class="tag">~*~ Privately Owned Public Open Spaces of San Francisco ~*~<br><span class="blink" style="color:#ffe14a;font-weight:800">&#9733;</span> <span class="count-badge" id="count">0</span> totally free spaces you're allowed to chill in <span class="blink" style="color:#ffe14a;font-weight:800">&#9733;</span></span>
+    <span class="spacer"></span>
+    <a class="tip-btn" id="tipBtn" href="#" target="_blank" rel="noopener">☕ Enjoyed this site? Buy me a coffee!</a>
+  </header>
+
+  <div class="marquee-bar">
+    <marquee scrollamount="6" behavior="scroll" direction="left">
+      &#9733; Welcome to my POPOS homepage &#9733;&nbsp;&nbsp; <b>NEW!</b> all 74 spaces now on ONE map &#128512;&nbsp;&nbsp; Did you know? Developers downtown have to let YOU in &#128526;&nbsp;&nbsp; Sign the guestbook &#9999;&#65039;&nbsp;&nbsp; Best viewed in 1024x768 with Internet Explorer &#128187;&nbsp;&nbsp; This site is under construction &#128679; please excuse the dust &#128679;&nbsp;&nbsp;
+    </marquee>
+  </div>
+
+  <div class="construction" title="under construction!"></div>
+
+  <div class="layout">
+    <aside id="sidebar" class="panel">
+      <div class="panel-title">&#128205; Pick a Space</div>
+      <div class="controls">
+        <input id="search" type="search" placeholder="Search by name or address..." autocomplete="off" />
+        <div class="filters" id="filters"></div>
+      </div>
+      <div id="list"></div>
+    </aside>
+    <div id="map-wrap" class="panel">
+      <div class="panel-title">&#128506;&#65039; The Map of San Francisco</div>
+      <div id="map"></div>
+    </div>
+  </div>
+
+  <footer>
+    <span class="credit">
+      Data: SF POPOS (SF Planning / SPUR, via DataSF). An independent fan page &mdash; not affiliated with the City of San Francisco. Map &copy; OpenStreetMap contributors.
+      &nbsp;&bull;&nbsp; <button class="gb-open" id="gbOpen">&#9999;&#65039; Sign my Guestbook!</button>
+    </span>
+    <span>You are visitor no. <span class="counter" id="hitCounter"></span></span>
+    <span class="badges">
+      <span class="badge xhtml">Valid XHTML 1.0!</span>
+      <span class="badge css">CSS</span>
+      <span class="badge notepad">Made with Notepad</span>
+      <span class="badge res">Best viewed @ 1024&times;768</span>
+    </span>
+    <span class="webring">
+      &#128279; SF POPOS WebRing:
+      <a href="#" onclick="return false">&laquo; Prev</a> |
+      <a href="#" onclick="return false">Random</a> |
+      <a href="#" onclick="return false">Next &raquo;</a>
+      &nbsp;&mdash;&nbsp; <span class="blink">&#128293;</span> Add this site to your Favorites! (Ctrl+D)
+    </span>
+  </footer>
+
+  <!-- ~*~ G U E S T B O O K ~*~ -->
+  <div class="gb-overlay" id="gbOverlay">
+    <div class="gb-window" role="dialog" aria-label="Guestbook">
+      <div class="gb-titlebar">&#128221; guestbook.html &mdash; Sign it!! <span class="x" id="gbClose" title="close">&times;</span></div>
+      <div class="gb-body">
+        <p style="margin:0 0 8px">Thanx 4 visiting!! Leave a message below &#128512;</p>
+        <label>Ur name:</label>
+        <input id="gbName" maxlength="40" placeholder="xX_coolname_Xx" />
+        <label>Ur message:</label>
+        <textarea id="gbMsg" maxlength="280" placeholder="this site rulez!!1!"></textarea>
+        <button class="gb-sign" id="gbSign">&#9999;&#65039; Sign Guestbook</button>
+        <div id="gbEntries"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script>
+    // ---- CONFIG ---------------------------------------------------------
+    // Replace this with your own tip/donation link (Buy Me a Coffee, Ko-fi,
+    // PayPal.me, Stripe payment link, etc.).
+    const DONATION_URL = "__DONATION_URL__";
+    // ---------------------------------------------------------------------
+
+    const POPOS = [
+  {
+    "name": "1 Bush Street",
+    "address": "1 Bush Street",
+    "lat": 37.79085,
+    "lon": -122.40011,
+    "accessible": "No",
+    "type": "Urban Garden",
+    "hours": "",
+    "hoursCategory": "Open At All Times",
+    "seating": "",
+    "description": "This Urban Garden provides a sunken space featuring a water fountain. Space is accessed with stairs from Bush Street and curved walkways from Market street.",
+    "category": "Urban Garden"
+  },
+  {
+    "name": "1 California St",
+    "address": "1 California St",
+    "lat": 37.79312,
+    "lon": -122.39698,
+    "accessible": "No",
+    "type": "Snippet",
+    "hours": "",
+    "hoursCategory": "Open At All Times",
+    "seating": "",
+    "description": "Wrap around plaza area with seating near food services.",
+    "category": "Snippet"
+  },
+  {
+    "name": "1 Kearny St",
+    "address": "1 Kearny St",
+    "lat": 37.78784,
+    "lon": -122.40376,
+    "accessible": "Yes",
+    "type": "Sun Terrace",
+    "hours": "",
+    "hoursCategory": "Open Business Hours",
+    "seating": "23 linear seats.",
+    "description": "This rooftop terrace has extensive views of Market St. as well as rooftop architecture of nearby buildings. Landscaping and bench seating support this space.",
+    "category": "Terrace"
+  },
+  {
+    "name": "1 Market St",
+    "address": "1 Market St",
+    "lat": 37.79352,
+    "lon": -122.39664,
+    "accessible": "No",
+    "type": "Plaza",
+    "hours": "Open at all times.",
+    "hoursCategory": "Open At All Times",
+    "seating": "",
+    "description": "Plaza located on Mission Street along the rear of the building. Some planters with benches.",
+    "category": "Plaza"
+  },
+  {
+    "name": "1 Post St",
+    "address": "1 Post St",
+    "lat": 37.78878,
+    "lon": -122.40257,
+    "accessible": "No",
+    "type": "Snippet",
+    "hours": "",
+    "hoursCategory": "Open At All Times",
+    "seating": "",
+    "description": "Snippets surrounding the hexagonal fence of Montgomery Bart Station sunken plaza. This space include concrete steps with some planter boxes.",
+    "category": "Snippet"
+  },
+  {
+    "name": "100 1st St",
+    "address": "100 1st St",
+    "lat": 37.7891,
+    "lon": -122.39797,
+    "accessible": "No",
+    "type": "Sun Terrace, Indoor Park, Snippet",
+    "hours": "Ground level arcade space accessible at all times, Sun Terrace open during daylight hours.",
+    "hoursCategory": "Open At All Times",
+    "seating": "30 seats at 10 tables plus numerous areas to sit along built-in benches and planters, grassy areas.",
+    "description": "The large Sun Terrace features extensive landscaping and seating. Several art sculptures are featured, along with an elevated view of the street below. There is a 'grand' staircase (snippet) up to the Sun Terrace. Ground level arcade in front of building",
+    "category": "Snippet"
+  },
+  {
+    "name": "100 California St",
+    "address": "100 California St",
+    "lat": 37.79358,
+    "lon": -122.39797,
+    "accessible": "Yes",
+    "type": "Plaza",
+    "hours": "",
+    "hoursCategory": "Open At All Times",
+    "seating": "None. Stairs? Some planter box seating but doesn't meet linear seating specs (12'' H and 9'' depth\"",
+    "description": "This is a large plaza with planter boxes, along with smaller spaces along Davis Street. There is also space for food service to serve the plaza in the future.",
+    "category": "Plaza"
+  },
+  {
+    "name": "100 Pine St",
+    "address": "100 Pine St",
+    "lat": 37.79264,
+    "lon": -122.39899,
+    "accessible": "No",
+    "type": "Urban Gardem",
+    "hours": "",
+    "hoursCategory": "Open Business Hours",
+    "seating": "",
+    "description": "This Urban Garden is either accessed through the front entrance of the building or a narrow walkway on Front Street. This space offers water fountains, landscaping, and art.",
+    "category": "Urban Garden"
+  },
+  {
+    "name": "101 2nd St",
+    "address": "101 2nd St",
+    "lat": 37.78803,
+    "lon": -122.39953,
+    "accessible": "Yes",
+    "type": "Greenhouse",
+    "hours": "8:00am - 6:00pm",
+    "hoursCategory": "Open Business Hours",
+    "seating": "25 linear seats on bench/  ledge. 23 tables, 69 chairs",
+    "description": "This greenhouse features large trees, windows, and art. It has two levels of space and is served by a cafe.",
+    "category": "Indoor Park / Atrium"
+  },
+  {
+    "name": "120 Howard St",
+    "address": "120 Howard St",
+    "lat": 37.79107,
+    "lon": -122.39305,
+    "accessible": "Yes",
+    "type": "Uban Garden, Snippet",
+    "hours": "8AM - 6PM",
+    "hoursCategory": "Open Business Hours",
+    "seating": "None.",
+    "description": "This space features plants along the entirety of the snippet and is served by an espresso cart.",
+    "category": "Urban Garden"
+  },
+  {
+    "name": "123 Mission St",
+    "address": "123 Mission St",
+    "lat": 37.79219,
+    "lon": -122.39423,
+    "accessible": "Yes",
+    "type": "Urban Garden",
+    "hours": "Open at all times.",
+    "hoursCategory": "Open At All Times",
+    "seating": "122 linear seats",
+    "description": "This large plaza features extensive landscaping and art. Seperate seating areas with seating characterize the area.",
+    "category": "Urban Garden"
+  },
+  {
+    "name": "135 Main St",
+    "address": "135 Main St",
+    "lat": 37.79153,
+    "lon": -122.39401,
+    "accessible": "No",
+    "type": "Indoor Park",
+    "hours": "",
+    "hoursCategory": "Open Business Hours",
+    "seating": "",
+    "description": "Interior lobby with seating open business hours only.",
+    "category": "Indoor Park / Atrium"
+  },
+  {
+    "name": "14 Fremont St",
+    "address": "14 Fremont St",
+    "lat": 37.79163,
+    "lon": -122.39815,
+    "accessible": "No",
+    "type": "Pedestrian Walkways",
+    "hours": "Open at all times.",
+    "hoursCategory": "Open At All Times",
+    "seating": "",
+    "description": "This open space is a through walkway between Fremont and 1rst Street that opens into an interior plaza.  A farmers market was operating on location.",
+    "category": "Walkway"
+  },
+  {
+    "name": "150 California St",
+    "address": "150 California St",
+    "lat": 37.79361,
+    "lon": -122.39864,
+    "accessible": "Yes",
+    "type": "Sun Terrace",
+    "hours": "9:00am - 6:00pm",
+    "hoursCategory": "Open Business Hours",
+    "seating": "40 chairs w/ 10 tables, Linear Seating: only 10'' deep, but approx 82 linear seats",
+    "description": "This view terrace is located six stories above the street level. There is a large sculpture, long periods of sunlight, and several types of seating. There are extensive views of the surrounding area.",
+    "category": "Terrace"
+  },
+  {
+    "name": "180 Howard St",
+    "address": "180 Howard St",
+    "lat": 37.79104,
+    "lon": -122.39339,
+    "accessible": "No",
+    "type": "Pedestrian Walkways",
+    "hours": "",
+    "hoursCategory": "Open At All Times",
+    "seating": "",
+    "description": "A cul-de-sac walkway with benches at the end.",
+    "category": "Walkway"
+  },
+  {
+    "name": "199 Fremont St",
+    "address": "199 Fremont St",
+    "lat": 37.78967,
+    "lon": -122.39491,
+    "accessible": "Yes",
+    "type": "Urban Garden",
+    "hours": "Open at all times",
+    "hoursCategory": "Open At All Times",
+    "seating": "Rock planter box seating. Approx 114 linear seats plus 17 iondividual rocks",
+    "description": "This large plaza space features extensive rock landscaping and artwork. There are two adjoined areas, one of which has food service.",
+    "category": "Urban Garden"
+  },
+  {
+    "name": "200 California St",
+    "address": "200 California St",
+    "lat": 37.79347,
+    "lon": -122.39889,
+    "accessible": "Yes",
+    "type": "Walkway",
+    "hours": "Open at all times.",
+    "hoursCategory": "Open At All Times",
+    "seating": "24 linear",
+    "description": "This pedestrian seating area is on a widened sidewalk. Pedestrians may sit on linear seating that forms a planter box. There is a small, public sculpture next to the planter box.",
+    "category": "Walkway"
+  },
+  {
+    "name": "201 Mission St",
+    "address": "201 Mission St",
+    "lat": 37.791,
+    "lon": -122.39467,
+    "accessible": "No",
+    "type": "Urban Garden",
+    "hours": "",
+    "hoursCategory": "Open At All Times",
+    "seating": "",
+    "description": "Initially hidden from street view there is seating along the building setback area to the right as you walk toward the door.",
+    "category": "Urban Garden"
+  },
+  {
+    "name": "201 Spear St",
+    "address": "201 Spear St",
+    "lat": 37.79122,
+    "lon": -122.39204,
+    "accessible": "No",
+    "type": "Urban Garden",
+    "hours": "Open at all times.",
+    "hoursCategory": "Open At All Times",
+    "seating": "",
+    "description": "Plaza with seating along planters.",
+    "category": "Urban Garden"
+  },
+  {
+    "name": "211 Main St",
+    "address": "211 Main St",
+    "lat": 37.79035,
+    "lon": -122.39224,
+    "accessible": "No",
+    "type": "Plaza",
+    "hours": "",
+    "hoursCategory": "Open At All Times",
+    "seating": "",
+    "description": "Open plaza with two benches and a gated children's play area through to Spear Street.",
+    "category": "Plaza"
+  },
+  {
+    "name": "221 Main St",
+    "address": "221 Main St",
+    "lat": 37.79035,
+    "lon": -122.39224,
+    "accessible": "No",
+    "type": "Plaza",
+    "hours": "",
+    "hoursCategory": "Open At All Times",
+    "seating": "",
+    "description": "An open plaza with some seating, landscaping and planters.",
+    "category": "Plaza"
+  },
+  {
+    "name": "235 Second St",
+    "address": "235 Second St",
+    "lat": 37.78618,
+    "lon": -122.39721,
+    "accessible": "Yes",
+    "type": "Plaza, Indoor Park",
+    "hours": "8:00am - 6:00pm",
+    "hoursCategory": "Open Business Hours",
+    "seating": "62 chairs and 15 tables",
+    "description": "This plaza is located on the corner of 2nd St. and Clementina St. It features several types of seating, served by a cafe.",
+    "category": "Plaza"
+  },
+  {
+    "name": "25 Jessie St",
+    "address": "25 Jessie St",
+    "lat": 37.78965,
+    "lon": -122.39864,
+    "accessible": "No",
+    "type": "Pedestrian Walkways",
+    "hours": "Open at all times.",
+    "hoursCategory": "Open At All Times",
+    "seating": "Ledges around the water feature.",
+    "description": "This urban garden include a water feature combined with a tall art piece. Seating available on the ledeges of raised water feature.",
+    "category": "Walkway"
+  },
+  {
+    "name": "301 Howard St",
+    "address": "301 Howard St",
+    "lat": 37.78952,
+    "lon": -122.39427,
+    "accessible": "No",
+    "type": "Urban Garden",
+    "hours": "Open at all times.",
+    "hoursCategory": "Open At All Times",
+    "seating": "",
+    "description": "Landscaped seating area located kitty-corner to 301 Howard.",
+    "category": "Urban Garden"
+  },
+  {
+    "name": "333 Market St",
+    "address": "333 Market St",
+    "lat": 37.79178,
+    "lon": -122.39753,
+    "accessible": "No",
+    "type": "Plaza",
+    "hours": "Open at all times.",
+    "hoursCategory": "Open At All Times",
+    "seating": "",
+    "description": "Open plaza with minimal seating on the edge of planters.",
+    "category": "Plaza"
+  },
+  {
+    "name": "343 Sansome St",
+    "address": "343 Sansome St",
+    "lat": 37.79374,
+    "lon": -122.40146,
+    "accessible": "Yes",
+    "type": "View Terrace, Public Sitting Area",
+    "hours": "10:00am - 5:00pm; Mon-Friday",
+    "hoursCategory": "Open Business Hours",
+    "seating": "18 chairs, 50 linear seats on planter box sizes.",
+    "description": "This fifteenth floor open space has excellent views of surrounding buildings and streets, as well as the San Francisco Bay. It has various types of seating and landscaping. It also has art in the form of a large sundial.",
+    "category": "Terrace"
+  },
+  {
+    "name": "345 California St - A",
+    "address": "345 California St",
+    "lat": 37.79306,
+    "lon": -122.40046,
+    "accessible": "Yes",
+    "type": "Plaza",
+    "hours": "Open at all times.",
+    "hoursCategory": "Open At All Times",
+    "seating": "Benches accommodate approximately 15.",
+    "description": "This open space is provided in the form of a large plaza fronting California Street. Additionally, two snippets can be found on the west and east sides of the building, connected by an interior walkway. The plaza and east snippet are served by restaurant",
+    "category": "Plaza"
+  },
+  {
+    "name": "345 California St - East B",
+    "address": "345 California St",
+    "lat": 37.79286,
+    "lon": -122.40005,
+    "accessible": "Yes",
+    "type": "Snippet",
+    "hours": "Open at all times.",
+    "hoursCategory": "Open At All Times",
+    "seating": "Bench for ~3 people; 10 chairs w/ tables",
+    "description": "Two snippets can be found on the west and east sides of the building, connected by an interior walkway. The west snippet can be entered from Sansome Street, next to the Mandarin Hotel. There is a bench and bamboo in planters. The east snippet is on the B",
+    "category": "Snippet"
+  },
+  {
+    "name": "345 California St - West C",
+    "address": "345 California St",
+    "lat": 37.79263,
+    "lon": -122.40091,
+    "accessible": "Yes",
+    "type": "Snippet",
+    "hours": "Open at all times.",
+    "hoursCategory": "Open At All Times",
+    "seating": "Bench for ~3 people; 10 chairs w/ tables",
+    "description": "Two snippets can be found on the west and east sides of the building, connected by an interior walkway. The west snippet can be entered from Sansome Street, next to the Mandarin Hotel. There is a bench and bamboo in planters. The east snippet is on the B",
+    "category": "Snippet"
+  },
+  {
+    "name": "425 Market St",
+    "address": "425 Market St",
+    "lat": 37.79113,
+    "lon": -122.39813,
+    "accessible": "No",
+    "type": "Urban Garden",
+    "hours": "Open at all times.",
+    "hoursCategory": "Open At All Times",
+    "seating": "",
+    "description": "An open plaza between buildings with benches, trees and some landscape materials.",
+    "category": "Urban Garden"
+  },
+  {
+    "name": "444 Market  St",
+    "address": "444 Market St",
+    "lat": 37.79176,
+    "lon": -122.39891,
+    "accessible": "No",
+    "type": "Plaza",
+    "hours": "Open at all times.",
+    "hoursCategory": "Open At All Times",
+    "seating": "",
+    "description": "Plaza with no seating.",
+    "category": "Plaza"
+  },
+  {
+    "name": "456 Montomery St",
+    "address": "456 Montgomery St",
+    "lat": 37.79347,
+    "lon": -122.40267,
+    "accessible": "No",
+    "type": "Plaza",
+    "hours": "",
+    "hoursCategory": "Open At All Times",
+    "seating": "",
+    "description": "This is a sunken plaza, landscaped with flowers and small water fountains. Escalators are provided to this space.",
+    "category": "Plaza"
+  },
+  {
+    "name": "49 Stevenson St",
+    "address": "49 Stevenson St",
+    "lat": 37.78993,
+    "lon": -122.39938,
+    "accessible": "No",
+    "type": "Pedestrian Walkway",
+    "hours": "Open at all times.",
+    "hoursCategory": "Open At All Times",
+    "seating": "20 chairs",
+    "description": "This pedestrian walkway has small fountains and an art sculpture are featured in this space. Plaza seating is available for patrons of Yank Sing restaurant only.",
+    "category": "Walkway"
+  },
+  {
+    "name": "50 Beale St",
+    "address": "50 Beale St",
+    "lat": 37.79124,
+    "lon": -122.39646,
+    "accessible": "No",
+    "type": "Plaza",
+    "hours": "",
+    "hoursCategory": "Open At All Times",
+    "seating": "",
+    "description": "Large well landscaped plaza with many seating options.",
+    "category": "Plaza"
+  },
+  {
+    "name": "50 California St",
+    "address": "50 California St",
+    "lat": 37.79404,
+    "lon": -122.39736,
+    "accessible": "No",
+    "type": "Snippet",
+    "hours": "Open at all times.",
+    "hoursCategory": "Open At All Times",
+    "seating": "",
+    "description": "Plaza and wrap around walkway with seating along planters.",
+    "category": "Snippet"
+  },
+  {
+    "name": "505-525 Howard",
+    "address": "505-525 Howard",
+    "lat": 37.78825,
+    "lon": -122.39604,
+    "accessible": "Yes",
+    "type": "Outdoor Plaza And \"Indoor Park\"",
+    "hours": "8am-6pm, M-F",
+    "hoursCategory": "Open Business Hours",
+    "seating": "Yes- Outdoor chairs, benches in the plaza and seating booths in the \"indoor park.\"",
+    "description": "Street-level outdoor plaza and \"indoor park\" with seating and a café.",
+    "category": "Plaza"
+  },
+  {
+    "name": "525 Market St",
+    "address": "525 Market St",
+    "lat": 37.79041,
+    "lon": -122.39928,
+    "accessible": "No",
+    "type": "Urban Garden",
+    "hours": "Open at all times.",
+    "hoursCategory": "Open At All Times",
+    "seating": "",
+    "description": "This is a two level open space, with granite wall water fountains at the sidewalk level near Market Street and a view to the landscaped space on the second level.",
+    "category": "Urban Garden"
+  },
+  {
+    "name": "535 Mission",
+    "address": "535 Mission",
+    "lat": 37.7888,
+    "lon": -122.39828,
+    "accessible": "Yes",
+    "type": "Pedestrian-Only Alleyway",
+    "hours": "8am-6pm, M-F",
+    "hoursCategory": "Open Business Hours",
+    "seating": "Yes- Five benches with a seating capacity of 46",
+    "description": "Pedestrian-only alleyway connecting Mission and Minna Streets.",
+    "category": "Walkway"
+  },
+  {
+    "name": "55 Second St - A",
+    "address": "55 Second St",
+    "lat": 37.78874,
+    "lon": -122.40046,
+    "accessible": "Yes",
+    "type": "Indoor Park",
+    "hours": "8:00am - 6:00pm",
+    "hoursCategory": "Open Business Hours",
+    "seating": "approx 52",
+    "description": "This large, indoor \"park\" located inside the historia building has a wooden floor, tables with chairs, and large, comfortable leather chairs on a carpeted section near the large window looking out on Stevenson Street.",
+    "category": "Indoor Park / Atrium"
+  },
+  {
+    "name": "55 Second St - B",
+    "address": "55 Second St",
+    "lat": 37.78895,
+    "lon": -122.40011,
+    "accessible": "Yes",
+    "type": "Snippet",
+    "hours": "8:00am - 6:00pm",
+    "hoursCategory": "Open Business Hours",
+    "seating": "8 plus benches",
+    "description": "This space is located outside the rear entry of 55 Second Street. It has planter boxes that serve as seating throughout the plaza.",
+    "category": "Snippet"
+  },
+  {
+    "name": "55 Second St - C",
+    "address": "55 Second St",
+    "lat": 37.7891,
+    "lon": -122.40041,
+    "accessible": "Yes",
+    "type": "Atrium",
+    "hours": "",
+    "hoursCategory": "Open Business Hours",
+    "seating": "",
+    "description": "",
+    "category": "Indoor Park / Atrium"
+  },
+  {
+    "name": "555 California St",
+    "address": "555 California St",
+    "lat": 37.79225,
+    "lon": -122.40379,
+    "accessible": "No",
+    "type": "Urban Garden",
+    "hours": "Open at all times.",
+    "hoursCategory": "Open At All Times",
+    "seating": "",
+    "description": "",
+    "category": "Urban Garden"
+  },
+  {
+    "name": "555 Mission St",
+    "address": "555 Mission St",
+    "lat": 37.7884,
+    "lon": -122.39891,
+    "accessible": "Yes",
+    "type": "Plaza",
+    "hours": "Open at all times",
+    "hoursCategory": "Open At All Times",
+    "seating": "100 linear seats and benches.",
+    "description": "This large plaza has several art and landscaping features. It is located in front of 555 Mission Streets and runs along the west side of the building. There are several distinct sitting areas with different styles of seating.",
+    "category": "Plaza"
+  },
+  {
+    "name": "555/557 Market St",
+    "address": "555/557 Market St",
+    "lat": 37.78991,
+    "lon": -122.40047,
+    "accessible": "No",
+    "type": "Other",
+    "hours": "",
+    "hoursCategory": "Open At All Times",
+    "seating": "No Seating",
+    "description": "Extensive landscaping combined with water features signify this space between two high rises. Seating,however, is only availabe to employees.",
+    "category": "Other"
+  },
+  {
+    "name": "560 Mission St",
+    "address": "560 Mission St",
+    "lat": 37.78892,
+    "lon": -122.39908,
+    "accessible": "Yes",
+    "type": "Plaza, Indoor Park",
+    "hours": "Open at all times",
+    "hoursCategory": "Open At All Times",
+    "seating": "45 chairs with 15 tables.134 linear seating onl ledges. 10 linear seats on benches",
+    "description": "This large plaza features a sculpture in a pool of water, a large bamboo grove, and various forms of seating. It is served by a cafe.",
+    "category": "Plaza"
+  },
+  {
+    "name": "595 Market St",
+    "address": "595 Market St",
+    "lat": 37.78932,
+    "lon": -122.40066,
+    "accessible": "Voluntary POPOS",
+    "type": "Plaza",
+    "hours": "Open at all times.",
+    "hoursCategory": "Open At All Times",
+    "seating": "Seating only on stairs.",
+    "description": "This plaza is located on 2nd. Street and Stevenson. Seating is only available on the steps beyon the table and seating provided for the food establishment.",
+    "category": "Plaza"
+  },
+  {
+    "name": "600 California St",
+    "address": "600 California St",
+    "lat": 37.79277,
+    "lon": -122.40487,
+    "accessible": "Yes",
+    "type": "Snippet",
+    "hours": "",
+    "hoursCategory": "Open At All Times",
+    "seating": "9 linear seats",
+    "description": "A shady open space area with art in the form of sculptures. This snippet found on the northwest side of the building, up the stairs. It adjoins the open space of the adjacent building.",
+    "category": "Snippet"
+  },
+  {
+    "name": "611 Folsom St",
+    "address": "611 Folsom St",
+    "lat": 37.78522,
+    "lon": -122.39659,
+    "accessible": "No",
+    "type": "Plaza",
+    "hours": "",
+    "hoursCategory": "Open At All Times",
+    "seating": "",
+    "description": "Brick plaza with some trees, artwork and seating on brick structures.",
+    "category": "Plaza"
+  },
+  {
+    "name": "650 California St",
+    "address": "650 California St",
+    "lat": 37.79256,
+    "lon": -122.40509,
+    "accessible": "No",
+    "type": "Plaza",
+    "hours": "",
+    "hoursCategory": "Open At All Times",
+    "seating": "",
+    "description": "This open space is elevated with the street slope. A large art piece represents one entrance to the open space on California Street. This space surrounds the building and offers seating on the ledges of planter boxes.",
+    "category": "Plaza"
+  },
+  {
+    "name": "71 Stevenson St",
+    "address": "71 Stevenson St",
+    "lat": 37.78938,
+    "lon": -122.39966,
+    "accessible": "No",
+    "type": "Pedestrian Walkways",
+    "hours": "Open at all times.",
+    "hoursCategory": "Open At All Times",
+    "seating": "",
+    "description": "The open space connects Stevenson Street and Jessie Street, including planter boxes, a water fountaing, and seating with table outside the cafe.",
+    "category": "Walkway"
+  },
+  {
+    "name": "77 Beale St",
+    "address": "77 Beale St",
+    "lat": 37.79148,
+    "lon": -122.39592,
+    "accessible": "No",
+    "type": "Plaza",
+    "hours": "",
+    "hoursCategory": "Open At All Times",
+    "seating": "",
+    "description": "Plaza with high planters that provide some landscaping but no seating.",
+    "category": "Plaza"
+  },
+  {
+    "name": "77 Van Ness Ave",
+    "address": "77 Van Ness Ave",
+    "lat": 37.77613,
+    "lon": -122.41971,
+    "accessible": "Yes",
+    "type": "Indoor Park",
+    "hours": "",
+    "hoursCategory": "Open Business Hours",
+    "seating": "12 chairs w/ tables",
+    "description": "This space is in the front lobby of 77 Van Ness. It has tables and chairs and features a sculpture.",
+    "category": "Indoor Park / Atrium"
+  },
+  {
+    "name": "Citygroup Center",
+    "address": "1 Sansome St",
+    "lat": 37.79048,
+    "lon": -122.40094,
+    "accessible": "No",
+    "type": "Greenhouse",
+    "hours": "",
+    "hoursCategory": "Open Business Hours",
+    "seating": "",
+    "description": "Built with marble, and covered with glass, this greenhouse provides ample seating and tables.",
+    "category": "Indoor Park / Atrium"
+  },
+  {
+    "name": "Commercial Street (235 Pine Entitlement)",
+    "address": "235 Pine St",
+    "lat": 37.79439,
+    "lon": -122.40228,
+    "accessible": "Yes",
+    "type": "Other",
+    "hours": "",
+    "hoursCategory": "Unknown",
+    "seating": "",
+    "description": "Linear park improvements along Commercial Street feature various types of trees and concrete linear seating. These spaces are served by many cafés and restaurants along Commercial Street. Additional seating is provided during lunch hours.",
+    "category": "Other"
+  },
+  {
+    "name": "Crocker Galleria",
+    "address": "165 Sutter St",
+    "lat": 37.78947,
+    "lon": -122.40307,
+    "accessible": "No",
+    "type": "Sun Terrace",
+    "hours": "",
+    "hoursCategory": "Open Business Hours",
+    "seating": "",
+    "description": "",
+    "category": "Terrace"
+  },
+  {
+    "name": "Embarcadero Center West",
+    "address": "1-5 Embarcadero Center",
+    "lat": 37.79446,
+    "lon": -122.40125,
+    "accessible": "No",
+    "type": "Walkway",
+    "hours": "Open at all times",
+    "hoursCategory": "Open At All Times",
+    "seating": "30 tables, 107 chairs, plus planter-side seating, benches.",
+    "description": "Commercial Street throughout Embarcadero 1, 2, and 3 is a pedestrian mall on ground floor and 2nd level, which is accessed by an elaborate staircase system, flanked by waterfalls. Fountains, foliage, art work, and bench seating found throughout.",
+    "category": "Walkway"
+  },
+  {
+    "name": "Empire Park",
+    "address": "642 Commercial St",
+    "lat": 37.79428,
+    "lon": -122.40384,
+    "accessible": "Yes",
+    "type": "Urban Park",
+    "hours": "",
+    "hoursCategory": "Open Business Hours",
+    "seating": "15 chairs w/ tables, 8 bench seats in the park, 8 along commercial.",
+    "description": "Empire park, located at 642 Commercial, is an urban garden that features a water fountain and landscaping. Along Commercial in front of Empire park, there are many widened sidewalk spaces which have benches and landscaping.",
+    "category": "Urban Park"
+  },
+  {
+    "name": "Foundry Square NE",
+    "address": "400 Howard St",
+    "lat": 37.7888,
+    "lon": -122.396,
+    "accessible": "Yes",
+    "type": "Plaza",
+    "hours": "Open at all times",
+    "hoursCategory": "Open At All Times",
+    "seating": "20 linear seats",
+    "description": "This is one of three plazas fronting the intersection of 1st and Howard, forming Foundary Square. It features art sculptures and seating near a cafe.",
+    "category": "Plaza"
+  },
+  {
+    "name": "Foundry Square NW",
+    "address": "500 Howard St",
+    "lat": 37.78854,
+    "lon": -122.39631,
+    "accessible": "Yes",
+    "type": "Plaza",
+    "hours": "Open at all times",
+    "hoursCategory": "Open At All Times",
+    "seating": "44 linear seating on ledges, 21 seating on planter box, 7 tables 28 chairs",
+    "description": "This is one of three plazas on the 1st and Howard intersection, forming Foundry Square. This space features a sculpture, landscape, and seating near food services.",
+    "category": "Plaza"
+  },
+  {
+    "name": "Foundry Square SE",
+    "address": "405 Howard St",
+    "lat": 37.78852,
+    "lon": -122.39566,
+    "accessible": "Yes",
+    "type": "Plaza",
+    "hours": "M-F 8:00AM-6:00PM",
+    "hoursCategory": "Open Business Hours",
+    "seating": "15 chairs, 24 linear seat on  ledge, 45 linear seats on planter boxes sides.",
+    "description": "This is one of three plazas on the 1st and Howard intersection, forming Foundry Square. This space features a sculpture, landscape, and seating near food services.",
+    "category": "Plaza"
+  },
+  {
+    "name": "Gap Building",
+    "address": "2 Folsom St",
+    "lat": 37.79123,
+    "lon": -122.39121,
+    "accessible": "Yes",
+    "type": "Urban Garden",
+    "hours": "",
+    "hoursCategory": "Open At All Times",
+    "seating": "76 seats",
+    "description": "This is a large plaza with several seating areas. Art sculptures are featured along with diverse landscaping.",
+    "category": "Urban Garden"
+  },
+  {
+    "name": "Golden Gate University",
+    "address": "536 Mission St",
+    "lat": 37.75789,
+    "lon": -122.41898,
+    "accessible": "No",
+    "type": "Snippet",
+    "hours": "Open at all times.",
+    "hoursCategory": "Open At All Times",
+    "seating": "",
+    "description": "Concrete seating streches along the passage that connects the recessed entrance of Golden Gate University to the sidewalk on Mission Street.",
+    "category": "Snippet"
+  },
+  {
+    "name": "Intercontinental Hotel_Bay Terrace",
+    "address": "888 Howard St",
+    "lat": 37.78197,
+    "lon": -122.40468,
+    "accessible": "Yes",
+    "type": "View Terrace",
+    "hours": "9:00am - 5:00pm",
+    "hoursCategory": "Open Business Hours",
+    "seating": "49 chairs, 6 chaise lounge",
+    "description": "The Intercontinental Hotel provides two POPOS on the fourth and sixth floors. They have various seating arrangements and landscaping, each with views of the City.",
+    "category": "Terrace"
+  },
+  {
+    "name": "Intercontinental Hotel_Pacific Terrace",
+    "address": "888 Howard St",
+    "lat": 37.78189,
+    "lon": -122.40483,
+    "accessible": "Yes",
+    "type": "View Terrace",
+    "hours": "9:00am - 5:00pm",
+    "hoursCategory": "Open Business Hours",
+    "seating": "Unknown - seating arranged for private event(s)",
+    "description": "The Intercontinental Hotel provides two POPOS on the fourth and sixth floors. They have various seating arrangements and landscaping, each with views of the City.",
+    "category": "Terrace"
+  },
+  {
+    "name": "Marathon Plaza",
+    "address": "303 Second St",
+    "lat": 37.78522,
+    "lon": -122.3957,
+    "accessible": "No",
+    "type": "Urban Garden",
+    "hours": "Open at all times.",
+    "hoursCategory": "Open At All Times",
+    "seating": "",
+    "description": "Large, triangular urban garden facing Second Street with a water feature, ample seating, and lush landscaping. Deli and restaurant open to the park provide food and additional seating.",
+    "category": "Urban Garden"
+  },
+  {
+    "name": "Marriott Courtyard - A (Starbucks)",
+    "address": "299 2nd St",
+    "lat": 37.78577,
+    "lon": -122.39684,
+    "accessible": "Yes",
+    "type": "Snippet",
+    "hours": "8:00am - 5:00pm",
+    "hoursCategory": "Open Business Hours",
+    "seating": "It appears that one bench near the entrance on 2nd Street is meant to meet this requirement.     Per Thayer:  12 linear seats by bench.",
+    "description": "Thayer referenced something that is not part of the open space requirement, this is pedestrian improvement requirement.  Per Thayer:  This open space has benches and landscaping along the sidewalk on Folsom at street level.",
+    "category": "Snippet"
+  },
+  {
+    "name": "Marriott Courtyard - B (Starbucks)",
+    "address": "299 2nd St",
+    "lat": 37.78576,
+    "lon": -122.39668,
+    "accessible": "Yes",
+    "type": "Snippet",
+    "hours": "8:00am - 5:00pm",
+    "hoursCategory": "Open Business Hours",
+    "seating": "15 chairs",
+    "description": "This open space has a small sitting space below street level on the corner of Folsom and Second, served by a café.",
+    "category": "Snippet"
+  },
+  {
+    "name": "Marriott Courtyard - C",
+    "address": "299 2nd St",
+    "lat": 37.78611,
+    "lon": -122.39669,
+    "accessible": "Yes",
+    "type": "Indoor Park / Atrium",
+    "hours": "",
+    "hoursCategory": "Open Business Hours",
+    "seating": "42 chairs with tables",
+    "description": "This space features extensive landscaping with several art attractions. Comfortable seating arrangements are located throughout the space. Food service nearby inside the hotel.",
+    "category": "Indoor Park / Atrium"
+  },
+  {
+    "name": "Millenium Tower Plaza",
+    "address": "301 Mission St",
+    "lat": 37.79052,
+    "lon": -122.39656,
+    "accessible": "Yes",
+    "type": "Atrium, Plaza",
+    "hours": "8:00am - 6:00pm",
+    "hoursCategory": "Open Business Hours",
+    "seating": "24 linear seats",
+    "description": "This atrium features extensive artwork and is served by a bar/restaurant on the premises. It has various types of seating with tables, and high windows overhead.",
+    "category": "Plaza"
+  },
+  {
+    "name": "Redwood Park",
+    "address": "535 Washington St",
+    "lat": 37.79521,
+    "lon": -122.40221,
+    "accessible": "No",
+    "type": "Urban Park",
+    "hours": "",
+    "hoursCategory": "Open Business Hours",
+    "seating": "",
+    "description": "This extensively landscaped urban park offers redwood trees at the foot of the Transamerica Pyramid. It features, a tall water fountain, sculptures, and ample seating.",
+    "category": "Urban Park"
+  },
+  {
+    "name": "Rincon Center",
+    "address": "121 Spear St",
+    "lat": 37.79208,
+    "lon": -122.39259,
+    "accessible": "Yes",
+    "type": "Indoor Park",
+    "hours": "",
+    "hoursCategory": "Open Business Hours",
+    "seating": "78 on benches and chairs. Also, the café provides some of its own seating.",
+    "description": "This large plaza space is found in the interior courtyard between Rincon Center 1 and Rincon Center 2. It features several art sculptures and different types of seating.",
+    "category": "Indoor Park / Atrium"
+  },
+  {
+    "name": "Spear Street Plaza",
+    "address": "160 Spear St",
+    "lat": 37.79158,
+    "lon": -122.39339,
+    "accessible": "No",
+    "type": "Urban Garden",
+    "hours": "Open at all times.",
+    "hoursCategory": "Open At All Times",
+    "seating": "",
+    "description": "Well landscaped walkway with seating and tables.",
+    "category": "Urban Garden"
+  },
+  {
+    "name": "Trinity Alley",
+    "address": "333 Bush St",
+    "lat": 37.79058,
+    "lon": -122.40311,
+    "accessible": "No",
+    "type": "Pedestrian Walkways",
+    "hours": "Open at all times.",
+    "hoursCategory": "Open At All Times",
+    "seating": "",
+    "description": "",
+    "category": "Walkway"
+  },
+  {
+    "name": "Westfield Sky Terrace (Wesfield Center Mall)",
+    "address": "845 Market St",
+    "lat": 37.78473,
+    "lon": -122.40652,
+    "accessible": "Yes",
+    "type": "Sun Terrace",
+    "hours": "",
+    "hoursCategory": "Open Business Hours",
+    "seating": "59 chairs, 10 linear seats",
+    "description": "This extensive 9th floor rooftop space looks onto the dome of the mall and has views westward and sunlight. It does not have direct food service, but food may be found in the food court below in the mall.",
+    "category": "Terrace"
+  }
+];
+
+    const CATEGORY_COLORS = {
+      "Plaza": "#4ea1ff",
+      "Urban Garden": "#5fd07a",
+      "Snippet": "#c08bff",
+      "Terrace": "#ff8f4e",
+      "Indoor Park / Atrium": "#f25fb0",
+      "Walkway": "#ffd24e",
+      "Urban Park": "#39d0c4",
+      "Other": "#9aa1ad",
+    };
+    const colorFor = (c) => CATEGORY_COLORS[c] || CATEGORY_COLORS.Other;
+
+    const tip = document.getElementById("tipBtn");
+    if (DONATION_URL && !DONATION_URL.startsWith("__")) {
+      tip.href = DONATION_URL;
+    } else {
+      tip.href = "#";
+      tip.addEventListener("click", (e) => {
+        e.preventDefault();
+        alert("No tip link configured yet — set DONATION_URL in index.html to your Buy Me a Coffee / Ko-fi / PayPal link.");
+      });
+    }
+
+    const map = L.map("map", { scrollWheelZoom: true }).setView([37.7905, -122.4006], 14);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    }).addTo(map);
+
+    const esc = (s) => (s || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+    function popupHtml(p) {
+      const rows = [];
+      rows.push(`<div class="row"><span class="k">Type:</span> ${esc(p.type)}</div>`);
+      if (p.hours) rows.push(`<div class="row"><span class="k">Hours:</span> ${esc(p.hours)}</div>`);
+      else if (p.hoursCategory) rows.push(`<div class="row"><span class="k">Hours:</span> ${esc(p.hoursCategory)}</div>`);
+      if (p.seating) rows.push(`<div class="row"><span class="k">Seating:</span> ${esc(p.seating)}</div>`);
+      if (p.accessible) rows.push(`<div class="row"><span class="k">Publicly accessible:</span> ${esc(p.accessible)}</div>`);
+      const desc = p.description ? `<div class="row">${esc(p.description)}</div>` : "";
+      const dir = `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}`;
+      return `<h3>${esc(p.name)}</h3>` +
+             `<div class="addr">${esc(p.address)}</div>` +
+             rows.join("") + desc +
+             `<div class="row" style="margin-top:6px"><a href="${dir}" target="_blank" rel="noopener">Directions ↗</a></div>`;
+    }
+
+    const markers = [];
+    POPOS.forEach((p) => {
+      const m = L.circleMarker([p.lat, p.lon], {
+        radius: 8, weight: 2, color: "#000", fillColor: colorFor(p.category),
+        fillOpacity: 0.9, opacity: 0.5,
+      }).bindPopup(popupHtml(p), { maxWidth: 300 });
+      m._popos = p;
+      markers.push(m);
+      m.addTo(map);
+    });
+
+    // ---- Filters --------------------------------------------------------
+    const categories = [...new Set(POPOS.map((p) => p.category))].sort();
+    const active = new Set(categories);
+    const filtersEl = document.getElementById("filters");
+    categories.forEach((c) => {
+      const chip = document.createElement("span");
+      chip.className = "chip";
+      chip.innerHTML = `<span class="dot" style="background:${colorFor(c)}"></span>${c}`;
+      chip.addEventListener("click", () => {
+        if (active.has(c)) { active.delete(c); chip.classList.add("off"); }
+        else { active.add(c); chip.classList.remove("off"); }
+        render();
+      });
+      filtersEl.appendChild(chip);
+    });
+
+    const searchEl = document.getElementById("search");
+    const listEl = document.getElementById("list");
+    const countEl = document.getElementById("count");
+
+    function visible() {
+      const q = searchEl.value.trim().toLowerCase();
+      return POPOS.filter((p) =>
+        active.has(p.category) &&
+        (!q || p.name.toLowerCase().includes(q) || p.address.toLowerCase().includes(q))
+      );
+    }
+
+    function render() {
+      const vis = visible();
+      const visSet = new Set(vis);
+      markers.forEach((m) => {
+        if (visSet.has(m._popos)) { if (!map.hasLayer(m)) m.addTo(map); }
+        else if (map.hasLayer(m)) map.removeLayer(m);
+      });
+      countEl.textContent = vis.length;
+      listEl.innerHTML = "";
+      vis.sort((a, b) => a.name.localeCompare(b.name)).forEach((p) => {
+        const el = document.createElement("div");
+        el.className = "item";
+        el.innerHTML = `<h3>${esc(p.name)}</h3>` +
+          `<div class="meta"><span class="pill" style="background:${colorFor(p.category)}">${esc(p.category)}</span>` +
+          `<span>${esc(p.address)}</span></div>`;
+        el.addEventListener("click", () => {
+          map.setView([p.lat, p.lon], 17, { animate: true });
+          const m = markers.find((mm) => mm._popos === p);
+          if (m) m.openPopup();
+        });
+        listEl.appendChild(el);
+      });
+    }
+
+    searchEl.addEventListener("input", render);
+    render();
+
+    // ---- retro "hit counter" (purely for the vibe) ---------------------
+    (function () {
+      const KEY = "sfpopos_hits";
+      let n = parseInt(localStorage.getItem(KEY) || "0", 10);
+      if (!n) n = 13370 + Math.floor(Math.random() * 900); // seed so it never starts at 0
+      n += 1;
+      localStorage.setItem(KEY, String(n));
+      const el = document.getElementById("hitCounter");
+      String(n).padStart(6, "0").split("").forEach((d) => {
+        const b = document.createElement("b");
+        b.textContent = d;
+        el.appendChild(b);
+      });
+    })();
+
+    // ---- sparkly mouse trail (the pinnacle of 2003 web design) ---------
+    (function () {
+      const glyphs = ["✨", "⭐", "✧", "·", "✪"];
+      let last = 0;
+      window.addEventListener("pointermove", (e) => {
+        const now = Date.now();
+        if (now - last < 45) return; // throttle so it sparkles, not spams
+        last = now;
+        const s = document.createElement("span");
+        s.className = "sparkle";
+        s.textContent = glyphs[(Math.random() * glyphs.length) | 0];
+        s.style.left = e.clientX + "px";
+        s.style.top = e.clientY + "px";
+        s.style.color = `hsl(${(Math.random() * 360) | 0},100%,70%)`;
+        document.body.appendChild(s);
+        setTimeout(() => s.remove(), 700);
+      }, { passive: true });
+    })();
+
+    // ---- guestbook (localStorage, newest first) ------------------------
+    (function () {
+      const KEY = "sfpopos_guestbook";
+      const overlay = document.getElementById("gbOverlay");
+      const entriesEl = document.getElementById("gbEntries");
+      const nameEl = document.getElementById("gbName");
+      const msgEl = document.getElementById("gbMsg");
+      const seed = [
+        { who: "webmaster", msg: "FIRST!! welcome 2 my site, plz sign below!!1!", when: "2003-08-14T11:02:00Z" },
+        { who: "PlazaFan99", msg: "the 343 Sansome sun terrace is soooo underrated ☀️", when: "2004-02-09T15:30:00Z" },
+        { who: "lunch_break_lisa", msg: "found a free bench downtown thx to this map :) cool site!!", when: "2005-06-21T19:45:00Z" },
+      ];
+      const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || seed; } catch { return seed; } };
+      const save = (a) => localStorage.setItem(KEY, JSON.stringify(a));
+      function fmt(t) { try { return new Date(t).toLocaleDateString(); } catch { return ""; } }
+      function render() {
+        const all = load();
+        entriesEl.innerHTML = "";
+        all.slice().reverse().forEach((en) => {
+          const d = document.createElement("div");
+          d.className = "gb-entry";
+          d.innerHTML = `<span class="who">${esc(en.who)}</span> <span class="when">(${fmt(en.when)})</span><br>${esc(en.msg)}`;
+          entriesEl.appendChild(d);
+        });
+      }
+      document.getElementById("gbOpen").addEventListener("click", () => { render(); overlay.classList.add("show"); });
+      document.getElementById("gbClose").addEventListener("click", () => overlay.classList.remove("show"));
+      overlay.addEventListener("click", (e) => { if (e.target === overlay) overlay.classList.remove("show"); });
+      document.getElementById("gbSign").addEventListener("click", () => {
+        const who = (nameEl.value || "anonymous coward").trim().slice(0, 40);
+        const msg = (msgEl.value || "").trim().slice(0, 280);
+        if (!msg) { alert("plz write a message!! :)"); return; }
+        const all = load();
+        all.push({ who, msg, when: new Date().toISOString() });
+        save(all);
+        nameEl.value = ""; msgEl.value = "";
+        render();
+      });
+    })();
+  </script>
+</body>
+</html>
